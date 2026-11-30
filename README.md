@@ -1,31 +1,46 @@
-# Sathibhai Expense Tracker
+# Sathibhai Expense Tracker (cloud version)
 
-A single-page web app for a group of friends who play sport together (built for badminton). It tracks deposits into a shared fund, splits court hire, shuttle, racket and maintenance costs between the players who took part, and flags anyone whose balance is running low so you can ask them to top up.
+See `docs/PLAN.md` for the design, the rules and the module list.
 
-No build step, no dependencies, no server. Everything is in `index.html`.
+- `db/schema.sql`: Azure SQL tables and the balance view.
+- `server/`: the API. Needs Node 22 or newer. No packages to install.
 
-## How it works
+## Run the API locally
 
-- **Deposits** add to a player's balance.
-- **Expenses** are split equally between the players ticked as taking part. If a player paid out of their own pocket, set "Paid by" to that player and they are credited the full amount.
-- **Alerts** flag anyone below the alert level (default 20, change it under Alert settings). Each flagged player gets a suggested top-up covering about 4 weeks of their usual spending, plus a "Copy reminder" button for pasting into your group chat.
+```
+cd server
+AUTH_MODE=dev ADMIN_EMAILS=you@example.com npm start
+```
 
-## Publish with GitHub Pages
+In dev mode, send an `x-dev-user: you@example.com` header instead of a token. Dev mode refuses to start when `NODE_ENV=production`. The local store is in memory and is wiped when the process stops.
 
-1. Create a new repository on GitHub and upload `index.html` and `README.md`.
-2. Open the repository's **Settings > Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, then save.
-4. After a minute the site is live at `https://<your-username>.github.io/<repository-name>/`.
+## Run the tests
 
-## Where the data lives
+```
+cd server
+npm test
+```
 
-Data is saved in the browser's local storage on each device. That has two consequences:
+## Production settings
 
-- Each person who opens the public link starts with an empty tracker and sees only their own entries. Nothing is uploaded anywhere, so it is safe to make the site public.
-- Phones and computers do not share data with each other. To move your data, use **Backup and restore**: download a backup file on one device and restore it on another. Clearing site data in the browser erases the tracker, so keep a backup.
+| Setting | Meaning |
+|---|---|
+| `AUTH_MODE` | `oidc` (default) |
+| `OIDC_ISSUER` | The token issuer from your Entra External ID tenant |
+| `OIDC_JWKS_URI` | The tenant's signing keys URL |
+| `OIDC_AUDIENCE` | The API's application (client) id |
+| `ADMIN_EMAILS` | Comma-separated emails that may become the first admin |
 
-If the group needs one tracker that everyone updates live, it needs a shared backend (for example Firebase or Supabase). The data layer in `index.html` is isolated in the functions `addDoc`, `delDoc`, `patchDoc` and `saveSettings`, so it can be swapped.
+## API
 
-## Fonts
+All routes need a signed-in team member.
 
-The page loads Archivo and IBM Plex from Google Fonts. If they are blocked it falls back to system fonts.
+| Route | Who |
+|---|---|
+| `GET /api/me` | everyone |
+| `GET /api/summary` | everyone: fund balance, month spending, each player's balance, status and suggested top-up |
+| `GET /api/members` | everyone (emails shown to admins only) |
+| `GET /api/transactions` | everyone |
+| `POST /api/transactions` | admin for anyone; users for their own deposits and the expenses they paid |
+| `DELETE /api/transactions/:id` | admin any; users their own |
+| `POST /api/members`, `PATCH /api/members/:id`, `PATCH /api/settings` | admin |
