@@ -2,8 +2,9 @@
 
 See `docs/PLAN.md` for the design, the rules and the module list.
 
-- `db/schema.sql`: Azure SQL tables and the balance view.
-- `server/`: the API. Needs Node 22 or newer. No packages to install.
+- `db/migrations/`: numbered SQL files for Azure SQL (tables, balance view). Applied once each by `npm run migrate`.
+- `docs/AZURE_SETUP.md`: creating the Azure database.
+- `server/`: the API. Needs Node 22.13 or newer. Run `npm install` once (it installs only the SQL Server driver, which tests and local development do not need).
 
 ## Run the API locally
 
@@ -29,7 +30,11 @@ npm test
 | `OIDC_ISSUER` | The token issuer from your Entra External ID tenant |
 | `OIDC_JWKS_URI` | The tenant's signing keys URL |
 | `OIDC_AUDIENCE` | The API's application (client) id |
-| `ADMIN_EMAILS` | Comma-separated emails that may become the first admin |
+| `ADMIN_EMAILS` | Comma-separated emails that may become the first admin, for example `harishdahal335@gmail.com` |
+| `DB_KIND` | `mssql` (default in production) or `memory` (local only) |
+| `SQL_SERVER`, `SQL_DATABASE` | Azure SQL server name and database name |
+| `SQL_AUTH` | `managed-identity` (App Service), `default` (your own `az login`) or `password` |
+| `TEAM_NAME` | Name given to the team the first time the API starts (default `Sathibhai`) |
 
 ## API
 

@@ -27,9 +27,9 @@ Goal: one shared, logged-in version of the tracker that everyone in the group se
 | # | Module | Status |
 |---|---|---|
 | M0 | Plan and decisions (this file) | Done |
-| M1 | Database schema (`db/schema.sql`) | Written. Not yet run against Azure SQL. |
+| M1 | Database schema (`db/migrations/001_initial.sql`) | Written. Not yet run against Azure SQL. |
 | M2 | API: balances, permissions, token sign-in, routes, 16 automated tests (`server/`) | Done on an in-memory store |
-| M2b | Azure SQL store replacing the in-memory one, plus a database test run in CI | Next |
+| M2b | Azure SQL store, migration runner, shared store tests, GitHub Actions test run against a real SQL Server, Azure setup guide (`docs/AZURE_SETUP.md`) | Code done and tested on SQLite. Waiting for the SQL Server test run in GitHub and for the Azure database to be created. |
 | M3 | Sign-in setup: Entra External ID tenant, password flow, Google and Facebook apps | Needs a person with Azure and Google/Facebook developer access. A step-by-step guide is part of this module. |
 | M4 | Web app: sign-in screen, calls the API instead of local storage, role-aware screens, admin pages for players and settings | After M2b |
 | M5 | Azure deployment: App Service, SQL, GitHub Actions workflow, settings | After M4 |
