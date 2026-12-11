@@ -29,9 +29,9 @@ Goal: one shared, logged-in version of the tracker that everyone in the group se
 | M0 | Plan and decisions (this file) | Done |
 | M1 | Database schema (`db/migrations/001_initial.sql`) | Written. Not yet run against Azure SQL. |
 | M2 | API: balances, permissions, token sign-in, routes, 16 automated tests (`server/`) | Done on an in-memory store |
-| M2b | Azure SQL store, migration runner, shared store tests, GitHub Actions test run against a real SQL Server, Azure setup guide (`docs/AZURE_SETUP.md`) | Code done and tested on SQLite. Waiting for the SQL Server test run in GitHub and for the Azure database to be created. |
-| M3 | Sign-in setup: Entra External ID tenant, password flow, Google and Facebook apps | Needs a person with Azure and Google/Facebook developer access. A step-by-step guide is part of this module. |
-| M4 | Web app: sign-in screen, calls the API instead of local storage, role-aware screens, admin pages for players and settings | After M2b |
+| M2b | Azure SQL store, migration runner, shared store tests, GitHub Actions test run against a real SQL Server, Azure setup guide (`docs/AZURE_SETUP.md`) | Done. Azure database `sql-sathibhai.database.windows.net` created with tables. The GitHub SQL Server test run is not yet confirmed. |
+| M3 | Sign-in setup: Entra External ID tenant, password flow, Google and Facebook apps (`docs/AUTH_SETUP.md`) | Phase 1 (email and password): tenant created, issuer and signing keys confirmed. Still needed: which app id is the API and which is the web app. Phase 2: Google and Facebook, later. |
+| M4 | Web app (`web/`): sign-in, calls the API, player and admin screens, mobile layout | Built. Tested in a browser with local test sign-in and with a mock sign-in service. Not yet tried with the real Entra sign-in. |
 | M5 | Azure deployment: App Service, SQL, GitHub Actions workflow, settings | After M4 |
 | M6 | Phone apps: install-to-home-screen, then store packaging and listings | After M5 |
 | M7 | Hardening: rate limits, backups, activity log screen, privacy policy and account deletion (the stores require both) | After M5 |

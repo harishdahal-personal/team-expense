@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { createAuthenticator } from './auth.js';
 import { createMemoryRepo } from './repo/memoryRepo.js';
@@ -19,6 +21,13 @@ if (kind === 'mssql') {
   throw new Error('Unsupported DB_KIND "' + kind + '" for this environment.');
 }
 
-const app = createApp({ repo, authenticate: createAuthenticator() });
+const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
+const webConfig = {
+  devLogin: process.env.AUTH_MODE === 'dev',
+  authority: process.env.OIDC_AUTHORITY || '',
+  clientId: process.env.OIDC_WEB_CLIENT_ID || '',
+  scope: process.env.OIDC_API_SCOPE || ''
+};
+const app = createApp({ repo, authenticate: createAuthenticator(), webDir, webConfig });
 const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => console.log(`API listening on http://localhost:${port} (${kind} store)`));
