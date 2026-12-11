@@ -21,7 +21,7 @@ export function createMemoryRepo() {
       return clone(members.find((m) => m.email && m.email.toLowerCase() === e) || null);
     },
     async createMember({ name, email = null, role = 'user', authSubject = null }) {
-      const m = { id: nextMember++, name, email, role, authSubject, active: true };
+      const m = { id: nextMember++, name, email: email ? email.toLowerCase() : null, role, authSubject, active: true };
       members.push(m);
       return clone(m);
     },
@@ -35,6 +35,9 @@ export function createMemoryRepo() {
     async listTransactions() { return clone(transactions); },
     async getTransaction(id) { return clone(transactions.find((t) => t.id === id) || null); },
     async addTransaction(tx) {
+      const known = (id) => members.some((m) => m.id === id);
+      const refs = [tx.createdByMemberId, ...(tx.memberId == null ? [] : [tx.memberId]), ...(tx.splits || []).map((s) => s.memberId)];
+      if (!refs.every(known)) throw new Error('Unknown member in transaction');
       const t = { ...clone(tx), id: nextTx++, createdAt: new Date().toISOString() };
       transactions.push(t);
       return clone(t);

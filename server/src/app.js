@@ -3,6 +3,7 @@ import { toCents, splitEvenly } from './domain/money.js';
 import { computeSummary } from './domain/balances.js';
 import { checkCreateTransaction, checkDeleteTransaction, checkAdmin } from './domain/permissions.js';
 import { resolveActor } from './auth.js';
+import { serveStatic, securityHeaders } from './lib/static.js';
 
 export const CATEGORIES = ['court', 'shuttles', 'racket', 'repairs', 'gear', 'other'];
 const MAX_CENTS = 10_000_000; // 100,000.00 per entry
@@ -16,12 +17,18 @@ class HttpError extends Error {
 const fail = (status, message) => { throw new HttpError(status, message); };
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
-export function createApp({ repo, authenticate, env = process.env, now = todayIso }) {
+export function createApp({ repo, authenticate, env = process.env, now = todayIso, webDir = null, webConfig = {} }) {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '20kb' }));
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  // Public settings the browser needs to start signing in. Nothing secret goes here.
+  app.get('/config.js', (_req, res) => {
+    res.setHeader('content-type', 'text/javascript; charset=utf-8');
+    res.setHeader('cache-control', 'no-store');
+    res.end('window.APP_CONFIG = ' + JSON.stringify(webConfig).replace(/</g, '\\u003c') + ';');
+  });
 
   // Every other route needs a signed-in person who is a member of the team.
   app.use('/api', (req, _res, next) => {
@@ -147,6 +154,7 @@ export function createApp({ repo, authenticate, env = process.env, now = todayIs
   }));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found.' }));
+  if (webDir) app.use(serveStatic(webDir, securityHeaders(webConfig.authority)));
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });

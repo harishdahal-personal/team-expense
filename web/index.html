@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6b57">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Shared fund tracker for a sports group: deposits, court and equipment costs, and who needs to top up.">
+<title>Sathibhai Expense Tracker</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Sathibhai Expense Tracker</h1>
+      <p>Badminton fund: court hire, shuttles, rackets and who needs to top up.</p>
+    </div>
+    <div class="who" id="who" hidden>
+      <span class="name" id="whoName"></span>
+      <span class="pill role" id="whoRole"></span>
+      <button class="btn ghost small" id="signOutBtn" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <section class="panel" id="screenLoading"><p class="sub">Loading</p></section>
+
+  <section class="panel signin" id="screenSignin" hidden>
+    <h2>Sign in</h2>
+    <p class="sub">Sign in with the email address your admin added to the team.</p>
+    <p class="err" id="signinErr"></p>
+    <button class="btn" id="signInBtn" type="button">Sign in</button>
+    <form id="devForm" hidden>
+      <div class="field"><label for="devEmail">Local test sign-in: email address</label>
+        <input id="devEmail" type="email" placeholder="you@example.com" autocomplete="email" required></div>
+      <button class="btn" type="submit">Continue as this email</button>
+    </form>
+  </section>
+
+  <section class="panel signin" id="screenNoAccess" hidden>
+    <h2>You are not on the team yet</h2>
+    <p class="sub">You signed in, but your email address has not been added. Ask an admin to add it, then sign in again.</p>
+    <button class="btn" id="noAccessOut" type="button">Sign out</button>
+  </section>
+
+  <section class="panel signin" id="screenError" hidden>
+    <h2>Something went wrong</h2>
+    <p class="err" id="errText"></p>
+    <button class="btn" id="retryBtn" type="button">Try again</button>
+  </section>
+
+  <div id="app" hidden>
+    <section class="summary" aria-label="Fund summary">
+      <div class="stat"><span>Fund balance</span><b id="sPool"></b></div>
+      <div class="stat"><span>Spent this month</span><b id="sMonth"></b></div>
+      <div class="stat"><span>Need to top up</span><b id="sLow"></b></div>
+    </section>
+
+    <section class="panel" id="minePanel"></section>
+    <section class="panel alerts" id="alerts" aria-live="polite"></section>
+
+    <div class="main">
+      <div class="col">
+        <section class="panel" id="secBalances">
+          <h2>Player balances</h2>
+          <p class="sub">Lowest balance first. The tick on each bar marks the alert level.</p>
+          <ul class="rows" id="balances"></ul>
+        </section>
+
+        <section class="panel" id="secLedger">
+          <h2>Ledger</h2>
+          <p class="sub">Newest first. Expenses are split equally between the players who took part.</p>
+          <div class="table-scroll"><table>
+            <thead><tr><th>Date</th><th>Entry</th><th>Who</th><th class="num">Amount</th><th></th></tr></thead>
+            <tbody id="ledger"></tbody>
+          </table></div>
+          <p><button class="btn ghost small" id="moreBtn" type="button" hidden>Show all entries</button></p>
+        </section>
+      </div>
+
+      <div class="col" id="forms">
+        <details class="panel" open>
+          <summary>Record a deposit</summary>
+          <div class="body">
+            <form id="depForm">
+              <div class="field"><label for="depPlayer">Paid in by</label><select id="depPlayer" required></select></div>
+              <div class="two">
+                <div class="field"><label for="depAmt">Amount</label><input id="depAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="40" required></div>
+                <div class="field"><label for="depDate">Date</label><input id="depDate" type="date" required></div>
+              </div>
+              <div class="field"><label for="depNote">Note (optional)</label><input id="depNote" type="text" maxlength="80" placeholder="Bank transfer"></div>
+              <p class="err" id="depErr"></p>
+              <button class="btn" type="submit">Add deposit</button>
+            </form>
+          </div>
+        </details>
+
+        <details class="panel" open>
+          <summary>Record an expense</summary>
+          <div class="body">
+            <form id="expForm">
+              <div class="two">
+                <div class="field"><label for="expCat">Type</label><select id="expCat"></select></div>
+                <div class="field"><label for="expAmt">Total cost</label><input id="expAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="42" required></div>
+              </div>
+              <div class="two">
+                <div class="field"><label for="expDate">Date</label><input id="expDate" type="date" required></div>
+                <div class="field"><label for="expPaid">Paid by</label><select id="expPaid"></select></div>
+              </div>
+              <div class="field"><label for="expNote">Note (optional)</label><input id="expNote" type="text" maxlength="80" placeholder="Tue 7pm, court 3, 2 hrs"></div>
+              <div class="field">
+                <span class="legend">Who took part</span>
+                <div class="checks" id="attendees"></div>
+                <div class="backup-row">
+                  <button class="btn ghost small" type="button" id="allBtn">Select all</button>
+                  <button class="btn ghost small" type="button" id="noneBtn">Clear</button>
+                </div>
+              </div>
+              <p class="split-preview" id="splitPreview"></p>
+              <p class="err" id="expErr"></p>
+              <button class="btn" type="submit">Add expense</button>
+            </form>
+          </div>
+        </details>
+
+        <div id="adminArea" hidden>
+          <details class="panel">
+            <summary>Players and roles (admin)</summary>
+            <div class="body">
+              <div id="memberList"></div>
+              <form id="memberForm">
+                <div class="field"><label for="mName">New player name</label><input id="mName" type="text" maxlength="60" required></div>
+                <div class="field"><label for="mEmail">Email (needed so they can sign in)</label><input id="mEmail" type="email" placeholder="name@example.com"></div>
+                <div class="field"><label for="mRole">Role</label>
+                  <select id="mRole"><option value="user">Player</option><option value="admin">Admin</option></select></div>
+                <p class="err" id="memberErr"></p>
+                <button class="btn" type="submit">Add player</button>
+              </form>
+            </div>
+          </details>
+          <details class="panel">
+            <summary>Alert settings (admin)</summary>
+            <div class="body">
+              <form id="setForm">
+                <div class="two">
+                  <div class="field"><label for="setCur">Currency symbol</label><input id="setCur" type="text" maxlength="4" required></div>
+                  <div class="field"><label for="setThr">Alert below</label><input id="setThr" type="number" min="0" step="0.01" required></div>
+                </div>
+                <p class="sub">A player is flagged when their balance drops below this amount. The suggested top-up covers about 4 weeks of their usual spending.</p>
+                <p class="err" id="setErr"></p>
+                <button class="btn" type="submit">Save settings</button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav" id="nav" aria-label="Jump to section" hidden>
+  <button type="button" data-jump="secBalances">Balances</button>
+  <button type="button" data-jump="forms" class="primary">Add entry</button>
+  <button type="button" data-jump="secLedger">Ledger</button>
+</nav>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

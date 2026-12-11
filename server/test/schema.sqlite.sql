@@ -1,0 +1,46 @@
+CREATE TABLE Teams (
+  TeamId INTEGER PRIMARY KEY AUTOINCREMENT,
+  Name TEXT NOT NULL,
+  CurrencySymbol TEXT NOT NULL DEFAULT '$',
+  AlertBelowCents INTEGER NOT NULL DEFAULT 2000,
+  CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE Members (
+  MemberId INTEGER PRIMARY KEY AUTOINCREMENT,
+  TeamId INTEGER NOT NULL REFERENCES Teams(TeamId),
+  DisplayName TEXT NOT NULL,
+  Email TEXT NULL,
+  AuthSubject TEXT NULL,
+  Role TEXT NOT NULL DEFAULT 'user' CHECK (Role IN ('admin','user')),
+  IsActive INTEGER NOT NULL DEFAULT 1,
+  CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX UX_Members_AuthSubject ON Members(TeamId, AuthSubject) WHERE AuthSubject IS NOT NULL;
+CREATE UNIQUE INDEX UX_Members_TeamEmail ON Members(TeamId, Email) WHERE Email IS NOT NULL;
+CREATE TABLE Transactions (
+  TransactionId INTEGER PRIMARY KEY AUTOINCREMENT,
+  TeamId INTEGER NOT NULL REFERENCES Teams(TeamId),
+  Type TEXT NOT NULL CHECK (Type IN ('deposit','expense')),
+  AmountCents INTEGER NOT NULL CHECK (AmountCents > 0),
+  TxDate TEXT NOT NULL,
+  Category TEXT NULL,
+  Note TEXT NULL,
+  MemberId INTEGER NULL REFERENCES Members(MemberId),
+  CreatedByMemberId INTEGER NOT NULL REFERENCES Members(MemberId),
+  CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CHECK (Type <> 'deposit' OR MemberId IS NOT NULL)
+);
+CREATE TABLE TransactionSplits (
+  TransactionId INTEGER NOT NULL REFERENCES Transactions(TransactionId) ON DELETE CASCADE,
+  MemberId INTEGER NOT NULL REFERENCES Members(MemberId),
+  ShareCents INTEGER NOT NULL CHECK (ShareCents >= 0),
+  PRIMARY KEY (TransactionId, MemberId)
+);
+CREATE TABLE AuditLog (
+  AuditId INTEGER PRIMARY KEY AUTOINCREMENT,
+  TeamId INTEGER NOT NULL,
+  ActorMemberId INTEGER NOT NULL,
+  Action TEXT NOT NULL,
+  Detail TEXT NULL,
+  At TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
